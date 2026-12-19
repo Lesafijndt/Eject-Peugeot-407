@@ -1,0 +1,14 @@
+usb_package/
+build/
+*.apk
+*.idsig
+*.jks
+*.keystore
+keystore.pass
+*.log
+Kiwi-ADB-diagnostic.txt
+[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-*/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

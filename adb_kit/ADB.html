@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eject 407 · 1.9.0 — подключение CAN через ADB</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.48 "Segoe UI",Arial,sans-serif;color:#182f34;background:#f3f6f5;margin:auto;max-width:810px}section{background:white;padding:clamp(16px,5vw,40px);margin-bottom:14px}header{display:flex;justify-content:space-between;border-bottom:2px solid #087158;padding-bottom:9px;color:#05654e;font-weight:700;letter-spacing:.06em;font-size:.8em}h1{font-size:1.82em;line-height:1.1;margin:18px 0 13px}h2{font-size:1.18em;color:#075546;margin:18px 0 5px}p{margin:6px 0 9px}ol{padding-left:21px}li{margin-bottom:8px;padding-left:3px}li::marker{color:#05654e;font-weight:bold}pre,aside{background:#e7f5ef;border-radius:7px;padding:11px 13px;margin:11px 0}pre{font: .89em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}aside{background:#fff2d9;border-left:4px solid #e1901d}a{color:#066552}footer{margin-top:20px;font-size:.87em;color:#45605c}strong{color:#004d42}
+@media print{section{padding:0;margin:0;break-before:page}section:first-child{break-before:auto}body{background:white}pre{font-size:9.1pt}h2{margin-top:14px}}
+@media print{body{font:10.3pt/1.32 "Segoe UI",Arial,sans-serif}pre{font-size:9pt;line-height:1.38}li{margin-bottom:5px}h1{margin:14px 0 8px}h2{margin:10px 0 4px}pre,aside{margin:8px 0;padding:8px 11px}footer{margin-top:12px}}
+</style>
+<section>
+<header><span>EJECT 407 &nbsp; / &nbsp; 1.9.0</span><span>01 &nbsp; ПОДКЛЮЧЕНИЕ</span></header>
+<h1>Проверка READ_LOGS на магнитоле</h1>
+<p>Установи «Eject» 1.9.0 поверх старой версии и открой приложение. Сначала проверим уже выданное право в активном профиле. <a href="https://developer.android.com/reference/android/Manifest.permission#READ_LOGS">READ_LOGS</a> даёт широкий доступ к системному журналу. Для теста ADB пишет случайную метку Kiwi407Proof, а Eject ищет её в журнале. GPS и CarData работают независимо.</p>
+<h2>1 &nbsp; Включи ADB на магнитоле</h2>
+<p>На стоянке соедини магнитолу и телефон или компьютер через свою закрытую сеть Wi-Fi. Можно раздать интернет с телефона. В настройках автомобиля на магнитоле открой «Заводские настройки» и в поле кода введи <strong>9955</strong>. Запиши IP с экрана. Порт — <b>5555</b>.</p>
+<p>Эти коды найдены в присланной прошивке Cartech CTC01_P01. Если IP не появился, проверь Wi-Fi. Если меню отличается, не подбирай другие коды. На второй странице есть вариант для стандартной отладки Android.</p>
+<h2>2 &nbsp; Выбери один способ</h2>
+<p><strong>С Android-телефона</strong></p>
+<ol>
+<li>Открой <a href="https://sisik.eu/blog/android/bugjaeger/connect-wifi">Bugjaeger</a>. Выбери Connect, введи IP магнитолы и порт 5555. Подтверди подключение своего телефона на магнитоле, если появится запрос.</li>
+<li>В списке устройств выбери магнитолу. В <a href="https://sisik.eu/bugjaeger_faq">интерактивной консоли Shell</a> выполни команду целиком.</li>
+</ol>
+<p>Вставь команду из Check-ADB.txt целиком. Когда появится CLIMATE 8s, в течение восьми секунд поменяй обдув и температуру. Команда не меняет разрешения. В конце появятся счётчики строк CommCore и PSA01_WC.</p>
+<pre>p=com.otojeta.peugeot407; getprop ro.product.device; am get-current-user; dumpsys package "$p" | grep -E 'versionName=|READ_LOGS'; n=$(head -c 16 /dev/urandom | md5sum | cut -c1-32); log -p i -t Kiwi407Proof "$n" &amp;&amp; am broadcast --user current -n "$p/.JournalProbeReceiver" -a "$p.CHECK_LOG" --es nonce "$n"; t=$(date '+%m-%d %H:%M:%S.000'); echo 'CLIMATE 8s'; sleep 8; for x in CommCore PSA01_WC; do echo "$x"; logcat -b main -d -T "$t" -v brief -s "$x:V" | grep -Ec 'Canbus_Recv:|onCanbusCmd:|onCanbusValueChanged:'; done</pre>
+<p>Сохрани ответ KIWI178. Только если <b>pm=0 self=0 flag=0</b> и хочешь дать доступ, выполни команду ниже. Снова открой Eject и повтори проверку с новой меткой.</p>
+<pre>pm grant --user current com.otojeta.peugeot407 android.permission.READ_LOGS</pre>
+<p><strong>С компьютера Windows</strong></p>
+<p>Нужны <a href="https://developer.android.com/tools/releases/platform-tools">Android Platform-Tools</a> и adb.exe в PATH. Распакуй ZIP. Запусти <b>Kiwi-ADB.cmd</b> и введи IP магнитолы без порта. Разреши подключение на магнитоле. Помощник проверит модель, прошивку, профиль, версию и чтение метки. Если права нет, нажми латинскую <b>y</b> для выдачи или <b>n</b> для отказа. Помощник сохранит <b>Kiwi-ADB-diagnostic.txt</b> в своей папке.</p>
+<aside><b>3 &nbsp; Выключи сетевую отладку</b><br>Даже если подключение не получилось, в том же меню введи <b>99550</b> с нулём в конце. Отключение клиента ADB оставляет порт открытым. Выданное право сохраняется отдельно.</aside>
+</section>
+<section>
+<header><span>EJECT 407 &nbsp; / &nbsp; 1.9.0</span><span>02 &nbsp; ПРОВЕРКА</span></header>
+<h1>Что означает ответ Eject</h1>
+<p>В Eject нажми <b>CarData или CAN → Подключение</b>. Проверь профиль и UID. Последний тест виден в процессе Eject пять минут. Знак «?» означает, что проверка не выполнена или её результат неизвестен.</p>
+<aside><b>proof=1</b> &nbsp; Eject прочитал свежую метку другого процесса. Это подтверждает доступ к этой записи. Наличие кадров от машины проверяется отдельно.</aside>
+<p><b>pm</b> — право пакета для этого профиля, <b>self</b> — ответ Android для процесса, <b>flag</b> — флаг в сведениях пакета, <b>gid</b> — членство процесса в группе log.</p>
+<ul>
+<li><b>pm=0 self=0 flag=0</b> — сейчас Android не подтверждает право. Старые команды без --user могли выбрать профиль 0.</li>
+<li><b>Значения расходятся или при pm=1 видно gid=0.</b> Сохрани результат. На стоянке останови Eject через настройки Android, открой снова и повтори проверку.</li>
+<li><b>pm=1 self=1 proof=0</b> — право есть, метка не прочитана. Повторная выдача не нужна. Сохрани строку KIWI178 или отчёт помощника. Если ответа нет, проверь подключение и версию.</li>
+</ul>
+<h2>Как проверить данные машины</h2>
+<p>В «Подключение → CommCore» выбери «Авто». При выданном праве Eject пытается включить запись CAN в журнал. Настройка может сохраниться после перезагрузки. Смотри количество и давность кадров. «Тест Eject OK» проверяет только собственную строку приложения.</p>
+<p>Измени обдув и температуру. Следи за <b>31</b> и <b>PSA</b> в строке «Климат». При нулевых счётчиках можно проверить число записей в буфере через Shell. В нём могут остаться старые кадры.</p>
+<pre>logcat -b main -d -v brief -s PSA01_WC:V CommCore:V | grep -E 'Canbus_Recv:|onCanbusCmd:|onCanbusValueChanged:' | wc -l</pre>
+<p>Если растёт только «окно» или нет данных, верни <b>Disable AirCon Window = OFF</b>, включи службу Eject в специальных возможностях и экспортируй диагностику. Мгновенный расход проверяется отдельно. FF FF в прежних записях означает отсутствие значения.</p>
+<h2>Как отозвать доступ</h2>
+<p>Выполни в Shell, затем отключи отладку кодом <b>99550</b>.</p>
+<pre>pm revoke --user current com.otojeta.peugeot407 android.permission.READ_LOGS</pre>
+<footer>Если доступна только стандартная <a href="https://developer.android.com/tools/adb">беспроводная отладка Android</a>, используй adb pair с портом сопряжения и кодом, затем adb connect с портом подключения, указанным Android. Используй этот порт вместо 5555. В конце выключи «Беспроводную отладку» в настройках разработчика.</footer>
+</section>
+<section>
+<header><span>EJECT 407 &nbsp; / &nbsp; 1.9.0</span><span>03 &nbsp; НАСТРОЙКА</span></header>
+<h1>Климат, расход и цена дизеля</h1>
+<h2>Как проверить окно поверх Android Auto</h2>
+<p>В режиме «Авто» при движении, без данных скорости и поверх других приложений Eject показывает изменение в углу на 1–1,7 секунды. Выбери «Угол подсказки» под расположение карты. Расстояние до манёвра Eject не получает. На стоянке в Eject появляется выбранная панель.</p>
+<ol>
+<li>Один раз открой Eject на магнитоле. Выбери «Магнитола Peugeot 407», если появится запрос. В настройках включи <b>«Автозапуск службы при включении ГУ»</b> и <b>«Окно климата поверх приложений»</b>. Разреши «Поверх окон (HUD)».</li>
+<li>На стоянке нажми «Проверить поверх другого окна через 8 с» и перейди в Android Auto. Демо проверяет только возможность рисовать поверх этого приложения.</li>
+<li>При следующем включении магнитолы попробуй изменить температуру до открытия Eject. Затем проверь «Последний автозапуск». При полной загрузке Android запускается фоновая служба. После сна работающая служба обновляет подключение при включении экрана. Если прошивка останавливает Eject, проверь разрешение на фоновую работу в настройках магнитолы.</li>
+</ol>
+<aside>Пока нет прямого сигнала, оставь <b>Disable AirCon Window = OFF</b>. Резервное чтение зависит от задержки и доступности текста штатного окна.</aside>
+<h2>Как читать расход</h2>
+<p>Знак <b>≈</b> указывает на оценку. Среднее штатного маршрута на пределе 9999 км исключено. Если измерений и своей нормы нет, появится прочерк. При неполном сигнале «часть» означает, что показаны только известные данные.</p>
+<p>В «Поездки → Цена дизеля и расход» можно ввести свою норму. Для уточнения по заправке начни маршрут с полным баком и при следующей заправке до полного воспользуйся «Калибровкой по заправке». Стоимость пересчитывается по выбранной цене, включая историю.</p>
+<h2>Как передать цену с телефона</h2>
+<p>Оставь «Автоцена ANRE» в разделе «Поездки → Цена дизеля и расход». Eject проверяет цену <a href="https://anre.md/">ANRE</a> каждые три часа, при смене даты и повторяет неудачные запросы после возврата сети. Без сети сохраняется последняя цена.</p>
+<ol>
+<li>На магнитоле в «Настройки → Удалённый доступ с телефона» включи <b>«Wi-Fi рядом · Android Auto»</b> и нажми «Показать / скрыть код». Держи код в секрете.</li>
+<li>Установи тот же APK на телефон. Выбери <b>«Мой телефон → Связь»</b>, введи код, выбери «Wi-Fi рядом · Android Auto» и нажми «Сохранить и подключить». Оставь IP пустым для автоматического выбора шлюза. Разреши уведомления и работу в фоне.</li>
+<li>Если сеть Android Auto недоступна для Eject, попробуй IP магнитолы в общей сети Wi-Fi или «Bluetooth рядом» на магнитоле и «Выбрать магнитолу Bluetooth» на телефоне. При успешной передаче цена на магнитоле получит пометку «телефон».</li>
+</ol>
+<footer>Если результата нет, после проверки обдува нажми «Настройки → Экспорт диагностики в Download». Нужен только свежий файл peugeot407_diag*.txt. Перед отправкой проверь его содержимое. Код подключения и полный журнал Android не нужны.</footer>
+</section></html>

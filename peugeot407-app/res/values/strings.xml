@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eject</string>
+    <string name="accessibility_service_label">Peugeot 407: Кнопка рычага (361)</string>
+    <string name="accessibility_service_desc">Перехватывает кнопку торца рычага стеклоочистителя (код 361) для переключения маршрутов, сброса с отменой и диагностики кнопок. Считывает показатели из штатного окна климата и может автоматически закрывать его.</string>
+</resources>
