@@ -295,7 +295,7 @@ public class ToolsActivity extends Activity {
         head.setTextSize(17);head.setTypeface(Typeface.DEFAULT_BOLD);head.setTextColor(ink);
         head.setPadding(dp(14),0,dp(8),0);
         top.addView(head,new LinearLayout.LayoutParams(0,-2,1));
-        TextView ver=new TextView(this);ver.setText("v2.0.0");ver.setTextSize(13);ver.setTextColor(muted);
+        TextView ver=new TextView(this);ver.setText("v2.0.1");ver.setTextSize(13);ver.setTextColor(muted);
         top.addView(ver);
         body.addView(top);
 

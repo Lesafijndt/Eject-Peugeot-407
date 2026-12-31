@@ -58,7 +58,7 @@ final class FuelView {
             double distance=fill?km:tracked;
             average=distance>=0.05?100*liters/distance:usable(ref)?ref:Double.NaN;
         }
-        String mark(){return (partial?"часть · ":"")+(approximate?"≈ ":"");}
+        String mark(){return approximate?"≈ ":"";}
         String rate(){return Double.isFinite(average)?mark()+fmt(average):"—";}
         String volume(){return Double.isFinite(liters)?mark()+money(liters)+" л":"—";}
         double costMdl(double price){

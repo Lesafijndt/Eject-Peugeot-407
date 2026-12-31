@@ -151,7 +151,7 @@ public final class DieselTest {
         eq(missing.total(100,100,5.2).average,5.2);
         eq(missing.total(100,100,0).average,0);
         FuelView.Total part=missing.total(100,40,3);
-        ok(part.partial&&!part.approximate);eq(part.liters,3);eq(part.average,7.5);
+        ok(part.partial&&!part.approximate&&"7.5".equals(part.rate())&&"3.00 л".equals(part.volume()));eq(part.liters,3);eq(part.average,7.5);
         eq(FuelView.select(1,7,can).total(5.9,0,0).liters,.413);
         String legacy=RemoteProtocol.serializeSnapshot(s).replace("validRef","ref");
         RemoteProtocol.RemoteSnapshot old=RemoteProtocol.parseSnapshot(legacy);

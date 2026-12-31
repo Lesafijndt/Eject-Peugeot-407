@@ -1,4 +1,4 @@
-# Eject — Peugeot 407 Companion (`v2.0.0`)
+# Eject — Peugeot 407 Companion (`v2.0.1`)
 
 > **English summary:** Zero-dependency pure-Java Android trip computer, instant Hiworld CAN-bus climate HUD, factory wiper-stalk button (`keyCode 361`) controller, and AES-256-GCM encrypted phone companion built for **Peugeot 407** (`2.0 HDi` / RT3eV / RT4 replacement) with **OTOJETA `CTC01_P01` (`rk3566_s`, Android 12L)** head units and **Hiworld (`3008 → Common`)** CAN-bus decoders.
 
@@ -35,7 +35,7 @@
 
 ## Установка и настройка на магнитоле
 
-1. Скачай `Peugeot407-Companion-2.0.0.apk` и `Kiwi-407-2.0.0-ADB.zip` на странице [Releases](https://github.com/Lesafijndt/Eject-Peugeot-407/releases).
+1. Скачай `Peugeot407-Companion-2.0.1.apk` и `Kiwi-407-2.0.0-ADB.zip` на странице [Releases](https://github.com/Lesafijndt/Eject-Peugeot-407/releases).
 2. Установи APK на магнитолу и при первом запуске выбери **«Магнитола Peugeot 407»**.
 3. В заводских настройках магнитолы проверь профиль CAN: **`Hiworld → Peugeot/Citroen → 3008 → Common`**.
 4. Выдай разрешение `READ_LOGS` один раз (для чтения кадров `CommCore` / `PSA01_WC`):

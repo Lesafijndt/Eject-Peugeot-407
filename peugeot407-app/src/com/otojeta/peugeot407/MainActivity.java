@@ -699,7 +699,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
 
         // Left: Climate HUD card
         LinearLayout cClim = makeCard();
-        cClim.addView(makeCardTitle("КЛИМАТ   /   EJECT   ·   2.0.0"));
+        cClim.addView(makeCardTitle("КЛИМАТ   /   EJECT   ·   2.0.1"));
         tvClimateLive = makeSubText("Проверка источника…");
         tvClimateLive.setTextColor(COL_AMBER_LIGHT);
         tvClimateLive.setOnClickListener(v->showInputs());
@@ -1204,7 +1204,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
         PsaLogcatParser.CanState start=a.getCanStateSnapshot();
         long changes=Monitor.one.carDataChanges(),raw=start.climateRaw;
         long panels=a.panelUpdates,windows=a.climateWindows,frames=a.streamLines;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CAN · 2.0.0 · профиль "+android.os.Process.myUid()/100000)
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CAN · 2.0.1 · профиль "+android.os.Process.myUid()/100000)
             .setMessage("Проверка…").setNegativeButton("Закрыть",null)
             .setNeutralButton("Подключение",(d,w)->showCanHelp())
             .setPositiveButton("Подробно",(d,w)->showInputs()).show();
@@ -1421,7 +1421,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
     private void exportDiagnosticLog() {
         StringBuilder sb = new StringBuilder();
         sb.append("=== Peugeot 407 Companion Diagnostics ===\n");
-        sb.append("Version 2.0.0 · ").append(new java.util.Date()).append('\n');
+        sb.append("Version 2.0.1 · ").append(new java.util.Date()).append('\n');
         sb.append(DieselSync.label(this)).append('\n');
         sb.append("Boot enabled: ").append(appPrefs.isAutoStartOnBoot()).append(" · ").append(CarExtras.prefs(this).getString("lastStart","")).append('\n');
         for(int group=0;group<AppPrefs.HUD_OPTIONS.length;group++)
