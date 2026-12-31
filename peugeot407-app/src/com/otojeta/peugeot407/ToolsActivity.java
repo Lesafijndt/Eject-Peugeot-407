@@ -202,15 +202,18 @@ public class ToolsActivity extends Activity {
         endSection();
     }
     private void addUpdatesSection(){
-        beginSection("Обновление приложения","Проверка APK по прямой HTTPS-ссылке (проверяется подпись и версия)");
+        beginSection("Обновление приложения","GitHub Releases (проверяется подпись сертификата и версия)");
+        String avail=UpdateFile.availableVersion(this);
+        String ghStatus=!avail.isEmpty()?"Доступна v"+avail:p.getString("ghCheckResult","GitHub");
+        row("Проверить обновления (GitHub)",ghStatus,this::checkGitHubNow);
         if(p.contains("updateUrl")){
             note(p.getString("checkResult","Включена ежедневная проверка при открытии"));
-            row("Проверить сейчас",()->download(p.getString("updateUrl","")));
+            row("Проверить сейчас (своя ссылка)",()->download(p.getString("updateUrl","")));
             row("Удалить ссылку и отключить проверку",null,true,()->{
                 p.edit().remove("updateUrl").remove("checkResult").remove("lastCheck").apply();recreate();
             });
         }else{
-            row("Сохранить HTTPS-ссылку","Автопроверка",()->input("Постоянная прямая ссылка на APK","https://",false,url->{
+            row("Сохранить HTTPS-ссылку","Вручную",()->input("Постоянная прямая ссылка на APK","https://",false,url->{
                 Uri u=Uri.parse(url);
                 if(!"https".equals(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null)throw new IllegalArgumentException();
                 p.edit().putString("updateUrl",url).apply();recreate();
@@ -218,6 +221,52 @@ public class ToolsActivity extends Activity {
         }
         row("Установить APK по ссылке",()->input("Прямая ссылка на APK","https://",false,this::download));
         endSection();
+    }
+    private void checkGitHubNow(){
+        msg("Проверяю GitHub Releases…");
+        new Thread(()->{
+            try{
+                UpdateFile.ReleaseInfo info=UpdateFile.fetchLatestGitHubRelease();
+                String cur=UpdateFile.installedVersionName(this);
+                boolean newer=UpdateFile.isNewerVersion(info.version,cur);
+                if(newer){
+                    p.edit().putString("ghAvailVersion",info.version)
+                        .putString("ghAvailUrl",info.apkUrl)
+                        .putString("ghCheckResult","Доступна v"+info.version).apply();
+                    runOnUiThread(()->{
+                        if(!isDestroyed()&&!isFinishing()){
+                            confirm("Доступна версия "+info.version,
+                                "Скачать с GitHub? Перед установкой проверим пакет и подпись сертификата.",
+                                ()->downloadGitHub(info.apkUrl));
+                        }
+                    });
+                }else{
+                    p.edit().remove("ghAvailVersion").remove("ghAvailUrl")
+                        .putString("ghCheckResult","Актуальная ("+cur+")").apply();
+                    runOnUiThread(()->{
+                        if(!isDestroyed()&&!isFinishing()){
+                            msg("Установлена последняя версия ("+cur+")");
+                            recreate();
+                        }
+                    });
+                }
+            }catch(Exception e){
+                runOnUiThread(()->msg("Не удалось проверить GitHub · "+e.getMessage()));
+            }
+        },"GhCheckNow407").start();
+    }
+    private void downloadGitHub(String url){
+        msg("Загрузка с GitHub и проверка…");
+        new Thread(()->{
+            try{
+                String version=UpdateFile.downloadGitHub(this,url);
+                runOnUiThread(()->{
+                    if(!isDestroyed()&&!isFinishing())confirm("Установить "+version+"?","Подпись совпадает. Android запросит подтверждение.",()->{
+                        try{UpdateFile.install(this);}catch(Exception ex){msg("Системный установщик недоступен");}
+                    });
+                });
+            }catch(Exception e){runOnUiThread(()->msg("Обновление отклонено · "+e.getMessage()));}
+        },"GhUpdate407").start();
     }
     public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -246,7 +295,7 @@ public class ToolsActivity extends Activity {
         head.setTextSize(17);head.setTypeface(Typeface.DEFAULT_BOLD);head.setTextColor(ink);
         head.setPadding(dp(14),0,dp(8),0);
         top.addView(head,new LinearLayout.LayoutParams(0,-2,1));
-        TextView ver=new TextView(this);ver.setText("v1.9.0");ver.setTextSize(13);ver.setTextColor(muted);
+        TextView ver=new TextView(this);ver.setText("v2.0.0");ver.setTextSize(13);ver.setTextColor(muted);
         top.addView(ver);
         body.addView(top);
 
@@ -387,6 +436,14 @@ public class ToolsActivity extends Activity {
                 p.edit().remove("parkTime").remove("point").apply();
                 AppState.getInstance().notifyListeners();
                 msg("Координаты парковки удалены");recreate();
+            });
+        }
+        if(prefs.isRemoteSyncEnabled()){
+            long sent=AppState.getInstance().remoteLastSentEpochMs;
+            String sentLabel=sent>0?new SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date(sent)):AppState.getInstance().remoteSyncStatus;
+            row("Отправить снимок на телефон",sentLabel,()->{
+                startService(new Intent(this,TelemetryService.class).setAction(TelemetryService.ACTION_PUSH_NOW));
+                msg("Отправляю снимок…");
             });
         }
         endSection();

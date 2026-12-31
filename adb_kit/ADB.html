@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Eject 407 · 1.9.0 — подключение CAN через ADB</title>
+<title>Eject 407 · 2.0.0 — подключение CAN через ADB</title>
 <style>
 *{box-sizing:border-box}body{font:16px/1.48 "Segoe UI",Arial,sans-serif;color:#182f34;background:#f3f6f5;margin:auto;max-width:810px}section{background:white;padding:clamp(16px,5vw,40px);margin-bottom:14px}header{display:flex;justify-content:space-between;border-bottom:2px solid #087158;padding-bottom:9px;color:#05654e;font-weight:700;letter-spacing:.06em;font-size:.8em}h1{font-size:1.82em;line-height:1.1;margin:18px 0 13px}h2{font-size:1.18em;color:#075546;margin:18px 0 5px}p{margin:6px 0 9px}ol{padding-left:21px}li{margin-bottom:8px;padding-left:3px}li::marker{color:#05654e;font-weight:bold}pre,aside{background:#e7f5ef;border-radius:7px;padding:11px 13px;margin:11px 0}pre{font: .89em/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}aside{background:#fff2d9;border-left:4px solid #e1901d}a{color:#066552}footer{margin-top:20px;font-size:.87em;color:#45605c}strong{color:#004d42}
 @media print{section{padding:0;margin:0;break-before:page}section:first-child{break-before:auto}body{background:white}pre{font-size:9.1pt}h2{margin-top:14px}}
 @media print{body{font:10.3pt/1.32 "Segoe UI",Arial,sans-serif}pre{font-size:9pt;line-height:1.38}li{margin-bottom:5px}h1{margin:14px 0 8px}h2{margin:10px 0 4px}pre,aside{margin:8px 0;padding:8px 11px}footer{margin-top:12px}}
 </style>
 <section>
-<header><span>EJECT 407 &nbsp; / &nbsp; 1.9.0</span><span>01 &nbsp; ПОДКЛЮЧЕНИЕ</span></header>
+<header><span>EJECT 407 &nbsp; / &nbsp; 2.0.0</span><span>01 &nbsp; ПОДКЛЮЧЕНИЕ</span></header>
 <h1>Проверка READ_LOGS на магнитоле</h1>
-<p>Установи «Eject» 1.9.0 поверх старой версии и открой приложение. Сначала проверим уже выданное право в активном профиле. <a href="https://developer.android.com/reference/android/Manifest.permission#READ_LOGS">READ_LOGS</a> даёт широкий доступ к системному журналу. Для теста ADB пишет случайную метку Kiwi407Proof, а Eject ищет её в журнале. GPS и CarData работают независимо.</p>
+<p>Установи «Eject» 2.0.0 поверх старой версии и открой приложение. Сначала проверим уже выданное право в активном профиле. <a href="https://developer.android.com/reference/android/Manifest.permission#READ_LOGS">READ_LOGS</a> даёт широкий доступ к системному журналу. Для теста ADB пишет случайную метку Kiwi407Proof, а Eject ищет её в журнале. GPS и CarData работают независимо.</p>
 <h2>1 &nbsp; Включи ADB на магнитоле</h2>
 <p>На стоянке соедини магнитолу и телефон или компьютер через свою закрытую сеть Wi-Fi. Можно раздать интернет с телефона. В настройках автомобиля на магнитоле открой «Заводские настройки» и в поле кода введи <strong>9955</strong>. Запиши IP с экрана. Порт — <b>5555</b>.</p>
 <p>Эти коды найдены в присланной прошивке Cartech CTC01_P01. Если IP не появился, проверь Wi-Fi. Если меню отличается, не подбирай другие коды. На второй странице есть вариант для стандартной отладки Android.</p>
@@ -28,7 +28,7 @@
 <aside><b>3 &nbsp; Выключи сетевую отладку</b><br>Даже если подключение не получилось, в том же меню введи <b>99550</b> с нулём в конце. Отключение клиента ADB оставляет порт открытым. Выданное право сохраняется отдельно.</aside>
 </section>
 <section>
-<header><span>EJECT 407 &nbsp; / &nbsp; 1.9.0</span><span>02 &nbsp; ПРОВЕРКА</span></header>
+<header><span>EJECT 407 &nbsp; / &nbsp; 2.0.0</span><span>02 &nbsp; ПРОВЕРКА</span></header>
 <h1>Что означает ответ Eject</h1>
 <p>В Eject нажми <b>CarData или CAN → Подключение</b>. Проверь профиль и UID. Последний тест виден в процессе Eject пять минут. Знак «?» означает, что проверка не выполнена или её результат неизвестен.</p>
 <aside><b>proof=1</b> &nbsp; Eject прочитал свежую метку другого процесса. Это подтверждает доступ к этой записи. Наличие кадров от машины проверяется отдельно.</aside>
@@ -49,7 +49,7 @@
 <footer>Если доступна только стандартная <a href="https://developer.android.com/tools/adb">беспроводная отладка Android</a>, используй adb pair с портом сопряжения и кодом, затем adb connect с портом подключения, указанным Android. Используй этот порт вместо 5555. В конце выключи «Беспроводную отладку» в настройках разработчика.</footer>
 </section>
 <section>
-<header><span>EJECT 407 &nbsp; / &nbsp; 1.9.0</span><span>03 &nbsp; НАСТРОЙКА</span></header>
+<header><span>EJECT 407 &nbsp; / &nbsp; 2.0.0</span><span>03 &nbsp; НАСТРОЙКА</span></header>
 <h1>Климат, расход и цена дизеля</h1>
 <h2>Как проверить окно поверх Android Auto</h2>
 <p>В режиме «Авто» при движении, без данных скорости и поверх других приложений Eject показывает изменение в углу на 1–1,7 секунды. Выбери «Угол подсказки» под расположение карты. Расстояние до манёвра Eject не получает. На стоянке в Eject появляется выбранная панель.</p>

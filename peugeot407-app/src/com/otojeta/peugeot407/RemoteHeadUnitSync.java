@@ -31,6 +31,7 @@ public final class RemoteHeadUnitSync {
     private final AtomicLong generation = new AtomicLong();
     private final AtomicLong sequence = new AtomicLong();
     private final AtomicLong urgent = new AtomicLong();
+    private final AtomicLong forceNow = new AtomicLong();
     private final java.util.LinkedHashSet<String> seenCommands = new java.util.LinkedHashSet<>();
     private final LinkedHashMap<String, Long> lanNonces = new LinkedHashMap<>();
     private final long createdElapsed = SystemClock.elapsedRealtime();
@@ -97,6 +98,21 @@ public final class RemoteHeadUnitSync {
         if (r != null) r.wake();
     }
 
+    public void pushNow() {
+        urgent.incrementAndGet();
+        forceNow.incrementAndGet();
+        RemoteTransport.Run r = run;
+        if (r != null) r.wake();
+    }
+
+    private static String formatClock(long epochMs) {
+        return new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(new java.util.Date(epochMs));
+    }
+
+    private static String formatClockShort(long epochMs) {
+        return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(new java.util.Date(epochMs));
+    }
+
     private void status(RemoteTransport.Run r, String value) {
         main.post(() -> { synchronized (RemoteHeadUnitSync.this) {
             if (!active(r)) return;
@@ -130,28 +146,38 @@ public final class RemoteHeadUnitSync {
         long lastAttempt = -60000L;
         long retryAt = 0L;
         long publishedUrgent = -1L;
+        long publishedForce = -1L;
         int failures = 0;
         while (authorized(r, code)) {
             long now = SystemClock.elapsedRealtime();
             long period = now - createdElapsed < 5 * 60000L
                     || (lastCommandElapsed > 0 && now - lastCommandElapsed < 120000L) ? 15000L : 60000L;
             long requested = urgent.get();
-            long due = Math.max(retryAt, lastAttempt + (requested != publishedUrgent ? 4000L : period));
+            long forced = forceNow.get();
+            boolean isForced = (forced != publishedForce);
+            long due = isForced ? now : Math.max(retryAt, lastAttempt + (requested != publishedUrgent ? 4000L : period));
             if (now < due) { r.pause(Math.min(1000L, due - now)); continue; }
             lastAttempt = now;
+            if (isForced) status(r, "Отправка снимка…");
             try {
                 RemoteTransport.post(r, RemoteTransport.relay(server, RemoteCrypto.deriveStateTopic(code)),
                         encryptedSnapshot(code), null);
                 publishedUrgent = requested;
+                publishedForce = forced;
                 failures = 0;
                 retryAt = 0L;
-                status(r, "Синхронизировано");
+                long sentAt = System.currentTimeMillis();
+                state.remoteLastSentEpochMs = sentAt;
+                status(r, "Отправлено в " + formatClock(sentAt));
             } catch (RemoteTransport.RateLimitException rl) {
+                publishedForce = forced;
                 retryAt = SystemClock.elapsedRealtime() + rl.retryAfterMs;
                 status(r, "Лимит сервера · пауза " + (rl.retryAfterMs / 1000L) + " с");
             } catch (Exception e) {
+                publishedForce = forced;
                 retryAt = SystemClock.elapsedRealtime() + RemoteTransport.backoff(++failures);
-                status(r, "Нет связи · повтор позже");
+                long prev = state.remoteLastSentEpochMs;
+                status(r, prev > 0 ? "Нет связи · посл. " + formatClockShort(prev) : "Нет связи · повтор позже");
             }
         }
     }

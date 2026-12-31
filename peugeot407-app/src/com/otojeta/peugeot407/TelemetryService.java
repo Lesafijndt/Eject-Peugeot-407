@@ -29,6 +29,7 @@ import android.os.SystemClock;
 public class TelemetryService extends Service implements LocationListener, ObdClient.Listener {
 
     static final String ACTION_REMOTE = "com.otojeta.peugeot407.ACTION_REMOTE";
+    static final String ACTION_PUSH_NOW = "com.otojeta.peugeot407.ACTION_PUSH_NOW";
     public static final String ACTION_START = "com.otojeta.peugeot407.ACTION_START";
     public static final String ACTION_RELOAD_CONFIG = "com.otojeta.peugeot407.ACTION_RELOAD_CONFIG";
 
@@ -140,7 +141,7 @@ public class TelemetryService extends Service implements LocationListener, ObdCl
                 ||(lastSystemAcc==0&&systemAcc>0)))wakeTelemetry(now);
         if(powerObserved&&((lastAcc&&!acc)||(!lastAsleep&&asleep)
                 ||(lastSystemAcc>0&&systemAcc==0))){
-            if(remote!=null)remote.notifyUrgentChange();
+            if(remote!=null)remote.pushNow();
         }
         powerObserved=true;lastAcc=acc;lastAsleep=asleep;lastSystemAcc=systemAcc;
         if(car.needsResubscribe(now))Monitor.one.wakeDirect();
@@ -309,6 +310,11 @@ public class TelemetryService extends Service implements LocationListener, ObdCl
 
         if (intent != null && ACTION_REMOTE.equals(intent.getAction())) {
             remote.reload();
+        } else if (intent != null && ACTION_PUSH_NOW.equals(intent.getAction())) {
+            if (appPrefs.isRemoteSyncEnabled()) {
+                remote.start();
+                remote.pushNow();
+            }
         } else if (intent != null && ACTION_RELOAD_CONFIG.equals(intent.getAction())) {
             startGpsUpdates();
             reloadObdConfig();
@@ -466,8 +472,8 @@ public class TelemetryService extends Service implements LocationListener, ObdCl
             }
             appState.setGpsStatus(true,satellite?fix.status:"Сеть · оценка");
             boolean obd=lastObdSampleElapsedMs>0 && now-lastObdSampleElapsedMs<3500 && appState.isObdConnected();
-            if (extras!=null) extras.location(location,obd?appState.getEvidenceSpeedKmh():
-                    (!conflict && fix.stationaryTrusted) || fix.speedKph>2 ? fix.speedKph : Double.NaN);
+            if (extras!=null && extras.location(location,obd?appState.getEvidenceSpeedKmh():
+                    (!conflict && fix.stationaryTrusted) || fix.speedKph>2 ? fix.speedKph : Double.NaN) && remote!=null) remote.pushNow();
             if (obd) {
                 return;
             }

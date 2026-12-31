@@ -82,6 +82,7 @@ public class AppState {
     private final java.util.concurrent.atomic.AtomicBoolean dirty=new java.util.concurrent.atomic.AtomicBoolean();
     private final java.util.concurrent.atomic.AtomicBoolean saving=new java.util.concurrent.atomic.AtomicBoolean();
     public volatile String remoteSyncStatus = "Ожидание";
+    public volatile long remoteLastSentEpochMs = 0L;
 
     public RemoteProtocol.RemoteSnapshot buildRemoteSnapshot(long seq, long uptimeSec, String bootId) {
         RemoteProtocol.RemoteSnapshot s = new RemoteProtocol.RemoteSnapshot();

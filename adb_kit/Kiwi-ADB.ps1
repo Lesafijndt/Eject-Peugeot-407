@@ -16,11 +16,11 @@ function Get-KiwiPackage {
     # Restrict all checks to the installed package, excluding other sections and hidden copies.
     $block=[regex]::Match($info,'(?ms)^[ \t]*Package \[com\.otojeta\.peugeot407\][^\r\n]*\r?\n.*?(?=^[ \t]*Package \[|^\S|\z)')
     $info=$block.Value
-    $verMatch=[regex]::Match($info,'(?m)^\s*versionName=(1\.(?:8|9)\.\d+)\s*$')
+    $verMatch=[regex]::Match($info,'(?m)^\s*versionName=((?:1\.(?:8|9)\.\d+|2\.\d+\.\d+))\s*$')
     if(!$block.Success -or
        !$verMatch.Success -or
        $info -notmatch '(?m)^\s*android\.permission\.READ_LOGS\s*$'){
-        throw 'Установи и открой «Eject» версии 1.9.0 (или 1.8.x) на магнитоле. Помощник работает только с этим пакетом и версией.'
+        throw 'Установи и открой «Eject» версии 2.0.0 (или 1.8.x/1.9.x) на магнитоле. Помощник работает только с этим пакетом и версией.'
     }
     $diagnostic.version=$verMatch.Groups[1].Value
     return $info
@@ -47,7 +47,7 @@ function Invoke-KiwiProof {
     $match=[regex]::Match($reply,'(?m)^Broadcast completed: result=-1, data="KIWI(?:178|180) uid=(?<uid>[0-9]+) pm=(?<pm>[01?]) self=(?<self>[01?]) flag=(?<flag>[01?]) gid=(?<gid>[01?]) proof=(?<proof>[01?])"\s*$')
     if(!$match.Success){
         $diagnostic.reason='receiver response missing or invalid'
-        throw 'Eject не подтвердил проверку. Установи и открой версию 1.9.0 в текущем профиле и повтори check.'
+        throw 'Eject не подтвердил проверку. Установи и открой версию 2.0.0 в текущем профиле и повтори check.'
     }
     foreach($field in @('uid','pm','self','flag','gid','proof')){$diagnostic[$field]=$match.Groups[$field].Value}
     if([long]$diagnostic.uid -lt 10000 -or [math]::Floor([long]$diagnostic.uid/100000) -ne [long]$profileId){
@@ -56,7 +56,7 @@ function Invoke-KiwiProof {
     }
 
 }
-$diagnostic=[ordered]@{version='1.9.0';user='?';pre='?';post='?';proof='?';reason='not completed'}
+$diagnostic=[ordered]@{version='2.0.0';user='?';pre='?';post='?';proof='?';reason='not completed'}
 $connectedHere=$false
 try {
     $adbExe=(Get-Command adb.exe -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1).Source

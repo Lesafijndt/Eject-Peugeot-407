@@ -170,6 +170,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
     protected void onResume() {
         super.onResume();
         UpdateFile.check(this);
+        UpdateFile.checkGitHubQuiet(this);
         if(appState==null)return;
         uiHandler.removeCallbacks(themeCheck);
         uiHandler.postDelayed(themeCheck,60000);
@@ -427,9 +428,12 @@ public class MainActivity extends Activity implements AppState.StateListener {
 
         tvHeaderMeta = new TextView(this);
         tvHeaderMeta.setTextColor(COL_AMBER_LIGHT);
-        tvHeaderMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tvHeaderMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         tvHeaderMeta.setTypeface(Typeface.DEFAULT_BOLD);
-        tvHeaderMeta.setText("--°C · ОЖ --°C");
+        tvHeaderMeta.setText("");
+        tvHeaderMeta.setOnClickListener(v -> {
+            if (!UpdateFile.availableVersion(this).isEmpty()) tools();
+        });
         header.addView(tvHeaderMeta);
 
         return header;
@@ -695,7 +699,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
 
         // Left: Climate HUD card
         LinearLayout cClim = makeCard();
-        cClim.addView(makeCardTitle("КЛИМАТ   /   EJECT   ·   1.9.0"));
+        cClim.addView(makeCardTitle("КЛИМАТ   /   EJECT   ·   2.0.0"));
         tvClimateLive = makeSubText("Проверка источника…");
         tvClimateLive.setTextColor(COL_AMBER_LIGHT);
         tvClimateLive.setOnClickListener(v->showInputs());
@@ -1023,7 +1027,9 @@ public class MainActivity extends Activity implements AppState.StateListener {
         updatePill(pillStalk, "Рычаг", appState.isAccessibilityActive());
         String gpsLabel=appState.getGpsStatus();
         updatePill(pillGps, appState.isGpsActive()?"GPS":gpsLabel, appState.isGpsActive());
-        updatePill(pillObd, appState.isObdConnected()?"OBD":appPrefs.getObdMode()==ObdClient.MODE_DISABLED?"OBD выкл":"OBD · нет связи", appState.isObdConnected());
+        boolean hideObd = appPrefs.getObdMode()==ObdClient.MODE_DISABLED && !appState.isObdConnected();
+        pillObd.setVisibility(hideObd ? View.GONE : View.VISIBLE);
+        if (!hideObd) updatePill(pillObd, appState.isObdConnected()?"OBD":"OBD · нет связи", appState.isObdConnected());
         boolean canRead=appState.isCanBridgeActive();
         String fuelNow=appState.fuelStatus(canRead);
         updatePill(pillCan,canRead?"CAN · "+appState.reader:
@@ -1032,9 +1038,40 @@ public class MainActivity extends Activity implements AppState.StateListener {
         float out=Monitor.one.outdoor(cs,now);
         String outT = Float.isNaN(out) ? "--" : String.format(Locale.US, "%+.1f",out);
         String coolT = Float.isNaN(appState.getLiveCoolantC()) ? "--" : String.format(Locale.US, "%.0f", appState.getLiveCoolantC());
-        String rpmH = Float.isNaN(appState.getLiveRpm()) ? "" : String.format(Locale.US, " · %.0f об/м", appState.getLiveRpm());
-        tvHeaderMeta.setText(outT + "°C" + (coolT.equals("--")?"":" · ОЖ "+(appState.coolFromCan()?"≈":"")+coolT+"°C") + rpmH+
-                (appState.rpmFromCan()?(Monitor.one.can.verified()?" CAN":" CAN?"):""));
+        String rpmH = Float.isNaN(appState.getLiveRpm()) ? "" : String.format(Locale.US, "%.0f об/м", appState.getLiveRpm());
+        String availVer = UpdateFile.availableVersion(this);
+        if (!availVer.isEmpty()) {
+            tvHeaderMeta.setVisibility(View.VISIBLE);
+            tvHeaderMeta.setTextColor(COL_AMBER_LIGHT);
+            tvHeaderMeta.setText("Обновление v" + availVer + " ›");
+        } else if (currentTab == 0) {
+            if (appPrefs.isRemoteSyncEnabled() && appState.remoteLastSentEpochMs > 0) {
+                tvHeaderMeta.setVisibility(View.VISIBLE);
+                tvHeaderMeta.setTextColor(COL_MUTED);
+                tvHeaderMeta.setText("↑ " + new java.text.SimpleDateFormat("HH:mm", Locale.US)
+                        .format(new java.util.Date(appState.remoteLastSentEpochMs)));
+            } else {
+                tvHeaderMeta.setVisibility(View.GONE);
+            }
+        } else {
+            StringBuilder meta = new StringBuilder();
+            if (!Float.isNaN(out)) meta.append(outT).append("°C");
+            if (!coolT.equals("--")) {
+                if (meta.length() > 0) meta.append(" · ");
+                meta.append("ОЖ ").append(appState.coolFromCan() ? "≈" : "").append(coolT).append("°C");
+            }
+            if (!rpmH.isEmpty()) {
+                if (meta.length() > 0) meta.append(" · ");
+                meta.append(rpmH);
+            }
+            if (meta.length() > 0) {
+                tvHeaderMeta.setVisibility(View.VISIBLE);
+                tvHeaderMeta.setTextColor(COL_AMBER_LIGHT);
+                tvHeaderMeta.setText(meta.toString());
+            } else {
+                tvHeaderMeta.setVisibility(View.GONE);
+            }
+        }
 
         // Undo banner
         if (te.canUndo(now)) {
@@ -1086,7 +1123,8 @@ public class MainActivity extends Activity implements AppState.StateListener {
         cockpit.lean(Monitor.one.corners.target(mono));
         cockpit.bind(shown,shownText,caption,DriveRules.number(one.distanceKm)+" км",formatDuration(one.movingTimeSec),
             fuel,unit,Float.isFinite(rpm)?(uncertain?"≈ ":"")+Math.round(rpm)+" об/мин":"—",
-            "ОЖ   "+(appState.coolFromCan()?"≈ ":"")+(coolT.equals("--")?"—":coolT+" °C"),
+            coolT.equals("--")?(Float.isFinite(rpm)?(uncertain?"CAN · ХХ / оценка":"CAN · обороты"):"")
+                    :("ОЖ   "+(appState.coolFromCan()?"≈ ":"")+coolT+" °C"),
             Float.isFinite(volts)?DriveRules.number(volts)+" В":"—",Float.isFinite(out)?outT+"°":"—",range,
             summary);
 
@@ -1166,7 +1204,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
         PsaLogcatParser.CanState start=a.getCanStateSnapshot();
         long changes=Monitor.one.carDataChanges(),raw=start.climateRaw;
         long panels=a.panelUpdates,windows=a.climateWindows,frames=a.streamLines;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CAN · 1.9.0 · профиль "+android.os.Process.myUid()/100000)
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CAN · 2.0.0 · профиль "+android.os.Process.myUid()/100000)
             .setMessage("Проверка…").setNegativeButton("Закрыть",null)
             .setNeutralButton("Подключение",(d,w)->showCanHelp())
             .setPositiveButton("Подробно",(d,w)->showInputs()).show();
@@ -1383,7 +1421,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
     private void exportDiagnosticLog() {
         StringBuilder sb = new StringBuilder();
         sb.append("=== Peugeot 407 Companion Diagnostics ===\n");
-        sb.append("Version 1.9.0 · ").append(new java.util.Date()).append('\n');
+        sb.append("Version 2.0.0 · ").append(new java.util.Date()).append('\n');
         sb.append(DieselSync.label(this)).append('\n');
         sb.append("Boot enabled: ").append(appPrefs.isAutoStartOnBoot()).append(" · ").append(CarExtras.prefs(this).getString("lastStart","")).append('\n');
         for(int group=0;group<AppPrefs.HUD_OPTIONS.length;group++)
@@ -1635,6 +1673,14 @@ public class MainActivity extends Activity implements AppState.StateListener {
         });
         remoteStatus = makeSubText("");
         card.addView(remoteStatus);
+        action(card, "Отправить снимок сейчас", true, () -> {
+            if (!appPrefs.isRemoteSyncEnabled()) {
+                message("Сначала включи удалённую синхронизацию выше");
+                return;
+            }
+            requestReload(TelemetryService.ACTION_PUSH_NOW);
+            message("Отправляю снимок…");
+        });
         EditText relay = field(card, "Сервер HTTPS", appPrefs.getRelayServerUrl(), "https://ntfy.sh");
         action(card, "Сохранить адрес сервера", false, () -> {
             String raw = relay.getText().toString();
@@ -1673,7 +1719,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
         private final LinearLayout pairing;
         private TextView history,moreStats,peerButton;
         private TextView heroRange,heroVolts,heroOut,heroTrip;
-        private Button parkMapBtn;
+        private Button parkMapBtn,updateBanner;
         private int btWait;
         private String selected=appPrefs.peer();
         private void selectPeer(){
@@ -1720,6 +1766,8 @@ public class MainActivity extends Activity implements AppState.StateListener {
             label(page, "Peugeot 407 · Мой телефон", 21, COL_WHITE);
             page.addView(pill);
             page.addView(status);
+            updateBanner = action(page, "", false, () -> tools());
+            updateBanner.setVisibility(View.GONE);
             LinearLayout controls = new LinearLayout(MainActivity.this);
             page.addView(controls);
             pairing = card("Подключение к магнитоле");
@@ -1911,6 +1959,15 @@ public class MainActivity extends Activity implements AppState.StateListener {
 
         void resume() {
             visible = true;
+            if (updateBanner != null) {
+                String avail = UpdateFile.availableVersion(MainActivity.this);
+                if (!avail.isEmpty()) {
+                    updateBanner.setText("Доступна версия v" + avail + " · Обновить ›");
+                    updateBanner.setVisibility(View.VISIBLE);
+                } else {
+                    updateBanner.setVisibility(View.GONE);
+                }
+            }
             if(appPrefs.peer().isEmpty()||!WarmWatch.isAutomatic(MainActivity.this))client.start();
             ageTick.run();
         }

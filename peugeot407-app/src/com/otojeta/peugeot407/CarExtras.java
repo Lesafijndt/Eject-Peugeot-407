@@ -70,10 +70,10 @@ final class CarExtras {
         if(current!=null)current.updateHud(AppState.getInstance());
     }
     CarExtras(Context c){context=c;wm=c.getSystemService(WindowManager.class);}
-    void location(Location l,double kph){
-        if(!prefs(context).getBoolean("remember",false)||!"gps".equals(l.getProvider()))return;
+    boolean location(Location l,double kph){
+        if(!prefs(context).getBoolean("remember",false)||!"gps".equals(l.getProvider()))return false;
         if(!l.hasAccuracy()||!Double.isFinite(kph)||!DriveRules.fix(l.getLatitude(),l.getLongitude(),l.getAccuracy())){
-            parking.stopped=0;return;
+            parking.stopped=0;return false;
         }
         long now=SystemClock.elapsedRealtime();
         if(now-lastFix>4000)parking.stopped=0;
@@ -86,7 +86,9 @@ final class CarExtras {
             wasMoving=false;
             String point=String.format(Locale.US,"%.6f,%.6f",l.getLatitude(),l.getLongitude());
             prefs(context).edit().putString("point",point).putLong("parkTime",System.currentTimeMillis()).apply();
+            return true;
         }
+        return false;
     }
     void hide(){
         if(current==this)current=null;

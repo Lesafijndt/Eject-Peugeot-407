@@ -55,9 +55,11 @@ final class Cockpit extends View {
     private static final float BILL_AXIS=408;
     private static final double REST=Math.atan2(55-PY,124-PX)+2*Math.PI;
     private static final double BILL_REST=Math.atan2(55-PY,124-BILL_AXIS)+2*Math.PI;
+    private final AppPrefs prefs;
     private String[] data;
     Cockpit(Context ctx,int surface,int line,int white,int muted,int gold){
         super(ctx);
+        this.prefs=new AppPrefs(ctx);
         BitmapFactory.Options opt=new BitmapFactory.Options();
         opt.inSampleSize=1;
         opt.inScaled=false;
@@ -98,7 +100,10 @@ final class Cockpit extends View {
             CornerMotion corners=Monitor.one.corners;
             long elapsed=SystemClock.elapsedRealtime();
             CornerMotion.Steering eps=new CornerMotion.Steering(cs,Monitor.one.carData(),System.currentTimeMillis(),elapsed);
-            corners.setSteeringNormalized(eps.norm,eps.fresh,eps.raw);
+            float steerNorm=(eps.fresh&&prefs.isEpsCalibrated())
+                    ?CornerMotion.Steering.calibratedNormalized(eps.raw,prefs.getEpsZeroRaw(),prefs.getEpsScalePerDeg())
+                    :eps.norm;
+            corners.setSteeringNormalized(steerNorm,eps.fresh,eps.raw);
             sway.set(corners.target(elapsed,speed),now);
         }else{
             Monitor.one.corners.setSteeringNormalized(0,false,0);
@@ -341,32 +346,32 @@ final class Cockpit extends View {
         brush.setAlpha(255);
         c.drawBitmap(backdrop,0,0,brush);
         kiwi(c);
-        txt(c,data[0],199,432,82,254,white,true,true);
-        txt(c,data[1],199,468,18,348,sea,true,false);
+        txt(c,data[0],199,434,90,274,white,true,true);
+        txt(c,data[1],199,470,17,348,sea,true,false);
         for(int i=0;i<2;i++){
             int x=410+i*302,accent=i==0?sea:gold;
-            box(c,x,0,292,142,amber?surface:tint(surface,accent,.045f),20);
+            box(c,x,0,292,148,amber?surface:tint(surface,accent,.045f),20);
             DashArt.draw(c,brush,i==0?DashArt.FUEL:DashArt.ENGINE,x+20,15,25,accent);
             txt(c,i==0?"РАСХОД":"ДВИГАТЕЛЬ",x+56,34,16,210,accent,false,true);
-            txt(c,data[4+2*i],x+20,90,46,252,white,false,true);
-            txt(c,data[5+2*i],x+21,121,18,254,muted,false,false);
+            txt(c,data[4+2*i],x+20,96,52,256,white,false,true);
+            if(!data[5+2*i].isEmpty())txt(c,data[5+2*i],x+21,129,18,254,muted,false,false);
         }
-        box(c,410,152,594,101,surface,18);
+        box(c,410,158,594,104,surface,18);
         for(int i=0;i<3;i++){
             int x=428+i*198;
-            if(i>0)rule(c,x-18,174,x-18,232);
-            DashArt.draw(c,brush,DashArt.BATTERY+i,x,169,23,i==1?sky:sea);
-            title(c,i==0?"ПИТАНИЕ":i==1?"ЗА БОРТОМ":"ЗАПАС ХОДА",x+31,187,135);
-            txt(c,data[8+i],x,231,31,168,white,false,true);
+            if(i>0)rule(c,x-18,178,x-18,240);
+            DashArt.draw(c,brush,DashArt.BATTERY+i,x,174,23,i==1?sky:sea);
+            title(c,i==0?"ПИТАНИЕ":i==1?"ЗА БОРТОМ":"ЗАПАС ХОДА",x+31,192,135);
+            txt(c,data[8+i],x,239,36,172,white,false,true);
         }
-        box(c,410,263,594,119,surface,18);
-        DashArt.draw(c,brush,DashArt.ROUTE,429,278,24,gold);
-        DashArt.draw(c,brush,DashArt.TIME,729,278,24,gold);
-        title(c,"МАРШРУТ 1",464,296,221);title(c,"В ДВИЖЕНИИ",764,296,218);
-        txt(c,data[2],430,337,32,260,white,false,true);
-        txt(c,data[3],730,337,32,247,white,false,true);
-        txt(c,data[11],431,366,18,552,muted,false,false);
-        box(c,410,392,594,98,amber?0xff292e35:tint(surface,sea,.065f),20);
+        box(c,410,272,594,112,surface,18);
+        DashArt.draw(c,brush,DashArt.ROUTE,429,285,24,gold);
+        DashArt.draw(c,brush,DashArt.TIME,729,285,24,gold);
+        title(c,"МАРШРУТ 1",464,303,221);title(c,"В ДВИЖЕНИИ",764,303,218);
+        txt(c,data[2],430,342,34,260,white,false,true);
+        txt(c,data[3],730,342,34,247,white,false,true);
+        txt(c,data[11],431,370,17,552,muted,false,false);
+        box(c,410,394,594,96,amber?0xff292e35:tint(surface,sea,.065f),20);
         if(car==null)txt(c,"407",529,455,46,200,gold,true,true);
         else{
             c.save();

@@ -130,6 +130,29 @@ public class ExtrasTest {
         check(qm.length==29&&qm[0][0]&&qm[0][6]&&!qm[1][1]&&qm[3][3]&&qm[qm.length-8][8]);
         boolean[][] qm6=QrCode.encode("eject407://pair?c=ABCD-EFGH-JKLM-NPQR&r=https%3A%2F%2Fvery-long-relay.example.org%2Fcustom%2Fpath&h=192.168.100.200");
         check(qm6.length>=37&&qm6[qm6.length-8][8]);
+        check(UpdateFile.isNewerVersion("2.0.0","1.9.0"));
+        check(UpdateFile.isNewerVersion("v2.0.1","2.0.0"));
+        check(UpdateFile.isNewerVersion("2.10.0","2.2.0"));
+        check(!UpdateFile.isNewerVersion("2.0.0","2.0.0"));
+        check(!UpdateFile.isNewerVersion("1.9.9","2.0.0"));
+        check(!UpdateFile.isNewerVersion(null,"2.0.0")&&!UpdateFile.isNewerVersion("abc","2.0.0"));
+        check(UpdateFile.isAllowedGitHubHost("github.com")
+                &&UpdateFile.isAllowedGitHubHost("api.github.com")
+                &&UpdateFile.isAllowedGitHubHost("objects.githubusercontent.com")
+                &&UpdateFile.isAllowedGitHubHost("release-assets.githubusercontent.com"));
+        check(!UpdateFile.isAllowedGitHubHost("evil.com")
+                &&!UpdateFile.isAllowedGitHubHost("github.com.evil.com")
+                &&!UpdateFile.isAllowedGitHubHost("")
+                &&!UpdateFile.isAllowedGitHubHost(null));
+        String ghJson="{\"tag_name\":\"v2.0.1\",\"body\":\"Release notes\",\"assets\":["
+                +"{\"name\":\"notes.zip\",\"browser_download_url\":\"https://github.com/Lesafijndt/Eject-Peugeot-407/releases/download/v2.0.1/notes.zip\"},"
+                +"{\"name\":\"Peugeot407-Companion-2.0.1.apk\",\"browser_download_url\":\"https://github.com/Lesafijndt/Eject-Peugeot-407/releases/download/v2.0.1/Peugeot407-Companion-2.0.1.apk\"}"
+                +"]}";
+        UpdateFile.ReleaseInfo rel=UpdateFile.parseGitHubRelease(ghJson);
+        check(rel!=null&&"v2.0.1".equals(rel.tag)&&"2.0.1".equals(rel.version)&&rel.apkUrl.endsWith(".apk")&&"Release notes".equals(rel.notes));
+        check(UpdateFile.parseGitHubRelease("{\"tag_name\":\"v2.0.1\",\"assets\":[{\"name\":\"app.apk\",\"browser_download_url\":\"http://github.com/x/app.apk\"}]}")==null);
+        check(UpdateFile.parseGitHubRelease("{\"tag_name\":\"v2.0.1\",\"assets\":[{\"name\":\"app.apk\",\"browser_download_url\":\"https://evil.com/app.apk\"}]}")==null);
+        check(UpdateFile.parseGitHubRelease("{\"tag_name\":\"v2.0.1\",\"assets\":[{\"name\":\"source.zip\",\"browser_download_url\":\"https://github.com/x/source.zip\"}]}")==null);
         System.out.println("ExtrasTest PASS "+passed);
     }
 }
