@@ -213,8 +213,8 @@ public class PsaLogcatParser {
 
         switch (entry.name) {
             case "info1":
-                // Filter 65535 (0xFFFF) and <= 0 as unavailable so we NEVER show 300.0 L/100km
-                if (intVal == SENTINEL_U16_INVALID || intVal <= 0 || intVal > 500 || "true".equalsIgnoreCase(entry.rawValue)) {
+                // Filter 65535 (0xFFFF) and negative as unavailable; 0 is valid DFCO fuel cut-off when moving
+                if (intVal == SENTINEL_U16_INVALID || intVal < 0 || intVal > 500 || "true".equalsIgnoreCase(entry.rawValue)) {
                     state.instantL100 = Float.NaN;
                 } else {
                     state.instantL100 = intVal / 10.0f;

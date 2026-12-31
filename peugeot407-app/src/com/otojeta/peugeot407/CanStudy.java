@@ -142,7 +142,7 @@ final class CanStudy {
         boolean known=fresh(now,gpsAt,1800);
         int bucket=!known?5:gps<=1?0:gps<5?1:gps<30?2:gps<=50?3:4;
         int raw=((data[0]&255)<<8)|(data[1]&255),range=((data[2]&255)<<8)|(data[3]&255);
-        int status=raw>0&&raw<=500?0:raw==65535?1:2;
+        int status=raw>=0&&raw<=500?0:raw==65535?1:2;
         buckets[bucket][status]=inc(buckets[bucket][status]);
         StringJoiner hexData=new StringJoiner(" ");
         for(byte b:data)hexData.add(hex(b&255));

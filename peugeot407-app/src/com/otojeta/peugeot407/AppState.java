@@ -83,6 +83,9 @@ public class AppState {
     private final java.util.concurrent.atomic.AtomicBoolean saving=new java.util.concurrent.atomic.AtomicBoolean();
     public volatile String remoteSyncStatus = "Ожидание";
     public volatile long remoteLastSentEpochMs = 0L;
+    public final RefuelLog.RangeJumpDetector refuelDetector = new RefuelLog.RangeJumpDetector();
+    public volatile RefuelLog.RangeJumpDetector.Detection pendingRefuel = null;
+    public void clearPendingRefuel() { pendingRefuel = null; notifyListeners(); }
 
     public RemoteProtocol.RemoteSnapshot buildRemoteSnapshot(long seq, long uptimeSec, String bootId) {
         RemoteProtocol.RemoteSnapshot s = new RemoteProtocol.RemoteSnapshot();
@@ -149,6 +152,8 @@ public class AppState {
             if(device!=null){
                 s.theme=CarExtras.theme(device);
                 s.maintenance=CarExtras.due(device,tripEngine.journeyKm());
+                double refAvg = FuelView.get(device, 1).reference;
+                s.extra = RefuelLog.remoteExtra(device, s.range, refAvg);
                 android.content.SharedPreferences extra=CarExtras.prefs(device);
                 if(extra.getBoolean("remember",false)&&extra.getBoolean("share",false)){
                     long pt=extra.getLong("parkTime",0);

@@ -295,7 +295,7 @@ public class ToolsActivity extends Activity {
         head.setTextSize(17);head.setTypeface(Typeface.DEFAULT_BOLD);head.setTextColor(ink);
         head.setPadding(dp(14),0,dp(8),0);
         top.addView(head,new LinearLayout.LayoutParams(0,-2,1));
-        TextView ver=new TextView(this);ver.setText("v2.0.1");ver.setTextSize(13);ver.setTextColor(muted);
+        TextView ver=new TextView(this);ver.setText("v2.1.0");ver.setTextSize(13);ver.setTextColor(muted);
         top.addView(ver);
         body.addView(top);
 
@@ -385,7 +385,7 @@ public class ToolsActivity extends Activity {
         // Quick actions row
         LinearLayout quick=new LinearLayout(this);quick.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams qlp=new LinearLayout.LayoutParams(-1,-2);qlp.topMargin=dp(6);
-        Button q1=quickBtn("Полный бак ("+cap+" л)",this::markFullTank);
+        Button q1=quickBtn("Заправка",()->RefuelUi.openAddDialog(this,0,null,this::recreate));
         Button q2=quickBtn("Поездки и дизель",()->JourneyScreen.open(this));
         Button q3=quickBtn("Меню авто CarTech",this::openCarTech);
         LinearLayout.LayoutParams b1=new LinearLayout.LayoutParams(0,-2,1);b1.rightMargin=dp(6);
@@ -394,7 +394,13 @@ public class ToolsActivity extends Activity {
         quick.addView(q1,b1);quick.addView(q2,b2);quick.addView(q3,b3);
         body.addView(quick,qlp);
 
-        beginSection("Топливо и расход","Параметры оценки расхода на холостом ходу и остатка в баке");
+        beginSection("Топливо и расход","Журнал заправок, оценка холостого хода и остатка в баке");
+        row("Записать заправку","ANRE · чек",()->RefuelUi.openAddDialog(this,0,null,this::recreate));
+        RefuelLog.Summary refSum=RefuelLog.load(this).summary(System.currentTimeMillis());
+        double liveRem=RefuelLog.estimateLiveTank(this,AppState.getInstance().getCanStateSnapshot().freshRange(System.currentTimeMillis()),FuelView.get(this,1).reference);
+        String refLabel=Double.isFinite(refSum.avgRealL100)?String.format(Locale.ROOT,"%.1f л/100",refSum.avgRealL100):
+                (Double.isFinite(liveRem)?String.format(Locale.ROOT,"Бак ≈ %.0f л",liveRem):refSum.count+" зап.");
+        row("Журнал заправок и бак",refLabel,()->RefuelUi.openLogDialog(this));
         row("Отметить полный бак",cap+" л",this::markFullTank);
         row("Объём бака",cap+" л",()->input("Объём бака (л, 20–120)",String.valueOf(cap),true,str->{
             int v=Integer.parseInt(str);if(v<20||v>120)throw new IllegalArgumentException();
@@ -422,7 +428,7 @@ public class ToolsActivity extends Activity {
         String[] twice=choices.clone();twice[0]="Обычные нажатия";
         choose("Двойное нажатие","double",Arrays.copyOf(twice,5));
         String[] hold=choices.clone();hold[0]="Сброс на вкладке маршрута";
-        choose("Удержание 2 с","long",hold);
+        choose("Удержание 1.1 с","long",hold);
         endSection();
 
         beginSection("Парковка (GPS)","Сохраняет точку после движения и 12 секунд остановки");

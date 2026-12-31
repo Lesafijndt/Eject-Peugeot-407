@@ -15,7 +15,7 @@ public class CanStudyTest {
         for(int speed:new int[]{1,2,5,30,50,51,-1}){
             long now=10000+1000L*(speed<0?60:speed);
             if(speed<0)study.lostGps();else study.gps(now,speed);
-            for(int raw:new int[]{70,65535,0})
+            for(int raw:new int[]{70,65535,501})
                 study.frame(frame(0x13,raw>>8,raw,0,210,0,0,0,0,0,0),now+50);
         }
         String report=study.formatFuel0x13Report();

@@ -575,6 +575,17 @@ public class TelemetryService extends Service implements LocationListener, ObdCl
             if(update!=null&&appPrefs.isClimateHudEnabled())
                 climateOverlay.showClimate(update,appPrefs.getClimateHudDurationMs());
             if(remote!=null)remote.notifyUrgentChange();
+        } else if (kind == PsaLogcatParser.UpdateKind.TRIP_OR_VEHICLE) {
+            int rKm = appState.getCanStateSnapshot().freshRange(System.currentTimeMillis());
+            if (rKm >= 10) {
+                double refL100 = FuelView.get(this, 1).reference;
+                RefuelLog.RangeJumpDetector.Detection det = appState.refuelDetector.observe(
+                        rKm, SystemClock.elapsedRealtime(), refL100, appPrefs.getTankCapacityL());
+                if (det != null) {
+                    appState.pendingRefuel = det;
+                    appState.notifyListeners();
+                }
+            }
         }
         return true;
     }

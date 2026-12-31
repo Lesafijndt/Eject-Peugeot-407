@@ -25,6 +25,8 @@ public final class JourneyScreen {
             profile=text(root,"",14);
             Button settings=new Button(a);settings.setText("Цена дизеля и расход  ›");root.addView(settings);
             settings.setOnClickListener(v->settings());
+            Button refuels=new Button(a);refuels.setText("Заправки и чеки  ›");root.addView(refuels);
+            refuels.setOnClickListener(v->RefuelUi.openLogDialog(a));
             Spinner choice=new Spinner(a);String[] labels={"Текущая поездка","Последние километры","История поездок","По дням","По месяцам"};ArrayAdapter<String> adapter=new ArrayAdapter<>(a,android.R.layout.simple_spinner_dropdown_item,labels);choice.setAdapter(adapter);choice.setBackgroundColor(0xff363b43);root.addView(choice);list=new LinearLayout(a);list.setOrientation(1);root.addView(list);
             choice.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){mode=new String[]{"current","rolling","trips","days","months"}[pos];render();}});
             AlertDialog dialog=new AlertDialog.Builder(a).setView(scroll).setPositiveButton("Готово",null).show();

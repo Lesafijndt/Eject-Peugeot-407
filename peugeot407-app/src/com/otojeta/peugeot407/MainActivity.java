@@ -72,6 +72,8 @@ public class MainActivity extends Activity implements AppState.StateListener {
 
     // Header & status pills
     private TextView pillStalk, pillGps, pillObd, pillCan, tvHeaderMeta;
+    private LinearLayout refuelBanner;
+    private TextView tvRefuelInfo;
 
     // Tab buttons & containers
     private final Button[] tabButtons = new Button[5];
@@ -371,6 +373,14 @@ public class MainActivity extends Activity implements AppState.StateListener {
         undoLp.bottomMargin = dp(6);
         root.addView(undoBanner, undoLp);
 
+        // 3b. Refuel auto-detect banner (hidden by default)
+        refuelBanner = buildRefuelBanner();
+        refuelBanner.setVisibility(View.GONE);
+        LinearLayout.LayoutParams refuelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        refuelLp.bottomMargin = dp(6);
+        root.addView(refuelBanner, refuelLp);
+
         // 4. Content container
         FrameLayout content = new FrameLayout(this);
         tabPanels[0] = buildLiveTab();
@@ -486,6 +496,38 @@ public class MainActivity extends Activity implements AppState.StateListener {
             lp.leftMargin=dp(5);bar.addView(b,lp);
         }
         return bar;
+    }
+
+    private LinearLayout buildRefuelBanner() {
+        LinearLayout banner = new LinearLayout(this);
+        banner.setOrientation(LinearLayout.HORIZONTAL);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setBackground(makeRoundedBg(COL_CARD, COL_AMBER, 12));
+        banner.setPadding(dp(12), dp(6), dp(8), dp(6));
+
+        tvRefuelInfo = makeSubText("");
+        tvRefuelInfo.setTextColor(COL_WHITE);
+        tvRefuelInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        banner.addView(tvRefuelInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button btnSave = makeActionButton("Записать", COL_AMBER, COL_BG);
+        btnSave.setOnClickListener(v -> {
+            RefuelLog.RangeJumpDetector.Detection det = appState.pendingRefuel;
+            if (det == null) return;
+            RefuelUi.openAddDialog(this, det.estLiters,
+                    "Скачок запаса хода: " + det.fromKm + " → " + det.toKm + " км", this::refreshUi);
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        slp.leftMargin = dp(8);
+        banner.addView(btnSave, slp);
+
+        Button btnClose = makeActionButton("×", COL_CARD_STROKE, COL_WHITE);
+        btnClose.setOnClickListener(v -> appState.clearPendingRefuel());
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(38), dp(36));
+        clp.leftMargin = dp(6);
+        banner.addView(btnClose, clp);
+        return banner;
     }
 
     private LinearLayout buildUndoBanner() {
@@ -699,7 +741,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
 
         // Left: Climate HUD card
         LinearLayout cClim = makeCard();
-        cClim.addView(makeCardTitle("КЛИМАТ   /   EJECT   ·   2.0.1"));
+        cClim.addView(makeCardTitle("КЛИМАТ   /   EJECT   ·   2.1.0"));
         tvClimateLive = makeSubText("Проверка источника…");
         tvClimateLive.setTextColor(COL_AMBER_LIGHT);
         tvClimateLive.setOnClickListener(v->showInputs());
@@ -1083,6 +1125,15 @@ public class MainActivity extends Activity implements AppState.StateListener {
             undoBanner.setVisibility(View.GONE);
         }
 
+        // Refuel auto-detect banner
+        RefuelLog.RangeJumpDetector.Detection det = appState.pendingRefuel;
+        if (det != null && !CarExtras.reverseActive()) {
+            tvRefuelInfo.setText("Обнаружена заправка (+" + det.deltaKm + " км) · ~" + Math.round(det.estLiters) + " л");
+            refuelBanner.setVisibility(View.VISIBLE);
+        } else {
+            refuelBanner.setVisibility(View.GONE);
+        }
+
         // Tab 0: Live
         float instL100 = appState.getLiveInstantL100();
         float lph = appState.getLiveFuelRateLph();
@@ -1119,6 +1170,10 @@ public class MainActivity extends Activity implements AppState.StateListener {
         String summary=te.dieselPrice()>0?"Маршрут 1   "+tripCost.cost(te.dieselPrice())+
             "   ·   дизель "+FuelView.money(te.dieselPrice())+" MDL/л":
             hourly?String.format(Locale.ROOT,"Подача   %.2f л/ч%s",lph,appState.isFuelEstimated()?" · оценка MAF":""):fuelNow;
+        double liveTankL=RefuelLog.estimateLiveTank(this,nativeRange,ref.reference);
+        if(Double.isFinite(liveTankL)){
+            summary="Бак ≈ "+Math.round(liveTankL)+" л   ·   "+summary;
+        }
         cockpit.setAnimationsPaused(!Monitor.one.carData().isUserScreenOn());
         cockpit.lean(Monitor.one.corners.target(mono));
         cockpit.bind(shown,shownText,caption,DriveRules.number(one.distanceKm)+" км",formatDuration(one.movingTimeSec),
@@ -1204,7 +1259,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
         PsaLogcatParser.CanState start=a.getCanStateSnapshot();
         long changes=Monitor.one.carDataChanges(),raw=start.climateRaw;
         long panels=a.panelUpdates,windows=a.climateWindows,frames=a.streamLines;
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CAN · 2.0.1 · профиль "+android.os.Process.myUid()/100000)
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CAN · 2.1.0 · профиль "+android.os.Process.myUid()/100000)
             .setMessage("Проверка…").setNegativeButton("Закрыть",null)
             .setNeutralButton("Подключение",(d,w)->showCanHelp())
             .setPositiveButton("Подробно",(d,w)->showInputs()).show();
@@ -1421,7 +1476,7 @@ public class MainActivity extends Activity implements AppState.StateListener {
     private void exportDiagnosticLog() {
         StringBuilder sb = new StringBuilder();
         sb.append("=== Peugeot 407 Companion Diagnostics ===\n");
-        sb.append("Version 2.0.1 · ").append(new java.util.Date()).append('\n');
+        sb.append("Version 2.1.0 · ").append(new java.util.Date()).append('\n');
         sb.append(DieselSync.label(this)).append('\n');
         sb.append("Boot enabled: ").append(appPrefs.isAutoStartOnBoot()).append(" · ").append(CarExtras.prefs(this).getString("lastStart","")).append('\n');
         for(int group=0;group<AppPrefs.HUD_OPTIONS.length;group++)

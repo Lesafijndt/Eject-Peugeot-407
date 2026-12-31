@@ -7,7 +7,7 @@ package com.otojeta.peugeot407;
 public class StalkKeyController {
 
     public static final int DEFAULT_STALK_KEYCODE = 361;
-    public static final long LONG_PRESS_MS = 2000L;
+    public static final long LONG_PRESS_MS = 1100L;
     public static final long MAX_VALID_HOLD_MS = 15_000L;
 
     public static final int ACTION_DOWN = 0;

@@ -551,6 +551,16 @@ public class SelfTest {
         check("M-07: Short-press on Settings tab returns to lastTripTab (TAB_TRIP2)",
                 setTap.actionType == StalkKeyController.ActionType.CYCLE_TAB
                         && setTap.newActiveTab == StalkKeyController.TAB_TRIP2);
+        // 1500 ms hold (Hiworld MCU hardware release cap on Peugeot 407) on Trip1 triggers RESET_TRIP_1
+        scC01.setActiveTab(StalkKeyController.TAB_TRIP1);
+        scC01.onKeyEvent(K, StalkKeyController.ACTION_DOWN, 0, false, 35000L, false, true);
+        StalkKeyController.KeyResult hold1500 = scC01.onKeyEvent(K, StalkKeyController.ACTION_UP, 0, false, 36500L, false, true);
+        check("1500ms hold on Trip1 triggers RESET_TRIP_1",
+                hold1500.handled && hold1500.actionType == StalkKeyController.ActionType.RESET_TRIP_1);
+        scC01.onKeyEvent(K, StalkKeyController.ACTION_DOWN, 0, false, 37000L, false, true);
+        StalkKeyController.KeyResult tap350 = scC01.onKeyEvent(K, StalkKeyController.ACTION_UP, 0, false, 37350L, false, true);
+        check("350ms short tap still cycles tab",
+                tap350.handled && tap350.actionType == StalkKeyController.ActionType.CYCLE_TAB);
     }
 
     private static void testPsaLogcatParser() {
@@ -571,9 +581,13 @@ public class SelfTest {
         check("H-03: Same-ms info1=65535 increments info1Seq and invalidates to NaN",
                 st.info1Seq == seqAfterValid + 1 && Float.isNaN(st.instantL100));
 
-        // info1=0 -> NaN
+        // info1=0 -> 0.0 L/100km (valid DFCO deceleration fuel cut-off when moving)
         PsaLogcatParser.applyLine("D/Canbus: onCanbusValueChanged: name=info1, value=0", st, now);
-        check("info1=0 filtered to NaN", Float.isNaN(st.instantL100));
+        checkClose("info1=0 parsed as 0.0 (DFCO fuel cut-off)", st.instantL100, 0.0, 0.01);
+        PsaLogcatParser.applyLine("D/Canbus: onCanbusValueChanged: name=info1, value=-1", st, now);
+        check("info1=-1 filtered to NaN", Float.isNaN(st.instantL100));
+        PsaLogcatParser.applyLine("D/Canbus: onCanbusValueChanged: name=info1, value=501", st, now);
+        check("info1=501 filtered to NaN", Float.isNaN(st.instantL100));
 
         // info2=210 -> range 210 km
         PsaLogcatParser.applyLine("D/Canbus: onCanbusValueChanged: name=info2, value=210", st, now);

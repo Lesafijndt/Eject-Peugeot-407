@@ -153,6 +153,38 @@ public class ExtrasTest {
         check(UpdateFile.parseGitHubRelease("{\"tag_name\":\"v2.0.1\",\"assets\":[{\"name\":\"app.apk\",\"browser_download_url\":\"http://github.com/x/app.apk\"}]}")==null);
         check(UpdateFile.parseGitHubRelease("{\"tag_name\":\"v2.0.1\",\"assets\":[{\"name\":\"app.apk\",\"browser_download_url\":\"https://evil.com/app.apk\"}]}")==null);
         check(UpdateFile.parseGitHubRelease("{\"tag_name\":\"v2.0.1\",\"assets\":[{\"name\":\"source.zip\",\"browser_download_url\":\"https://github.com/x/source.zip\"}]}")==null);
+        // RefuelLog tests
+        RefuelLog.Store rs=new RefuelLog.Store();
+        rs.add(now-20L*86400_000L,40.0,28.0,true,1000.0,38.0,66,26.0);
+        check(Math.abs(rs.estimateTankLiters(66,14.0,0,7.0)-52.0)<0.01);
+        rs.add(now-10L*86400_000L,15.0,28.2,false,1250.0,15.0,66,52.0);
+        check(Math.abs(rs.estimateTankLiters(66,0.0,0,7.0)-66.0)<0.01);
+        RefuelLog.Entry lastFull=rs.add(now,27.0,28.11,true,1600.0,25.0,66,40.0);
+        check(Double.isFinite(lastFull.realAvgL100)&&Math.abs(lastFull.realAvgL100-7.0)<0.01);
+        RefuelLog.Summary rsum=rs.summary(now);
+        check(rsum.count==3&&Math.abs(rsum.totalLiters-82.0)<0.01&&Math.abs(rsum.avgRealL100-7.0)<0.01);
+        String enc=rs.encode()+"\nCORRUPT|LINE\nRF1|bad";
+        RefuelLog.Store dec=RefuelLog.Store.decode(enc);
+        check(dec.size()==3&&Math.abs(dec.latest().realAvgL100-7.0)<0.01);
+        RefuelLog.Store emptyStore=new RefuelLog.Store();
+        check(Math.abs(emptyStore.estimateTankLiters(66,0,400,6.5)-26.0)<0.01);
+        check(Double.isNaN(RefuelLog.suggestedCalibration(lastFull,42.0,41.5,600.0,1.0)));
+        check(Double.isNaN(RefuelLog.suggestedCalibration(lastFull,42.0,35.0,80.0,1.0)));
+        double sug=RefuelLog.suggestedCalibration(lastFull,42.0,35.0,600.0,1.0);
+        check(Double.isFinite(sug)&&Math.abs(sug-1.20)<0.01);
+        // RangeJumpDetector tests
+        RefuelLog.RangeJumpDetector rjd=new RefuelLog.RangeJumpDetector();
+        check(rjd.observe(210,1000,7.0,66)==null);
+        check(rjd.observe(212,2000,7.0,66)==null);
+        check(rjd.observe(208,3000,7.0,66)==null&&Math.abs(rjd.baseline()-210)<=2);
+        check(rjd.observe(740,4000,7.0,66)==null); // single spike ignored
+        check(rjd.observe(210,5000,7.0,66)==null); // drops back
+        check(rjd.observe(740,6000,7.0,66)==null); // 1st high
+        RefuelLog.RangeJumpDetector.Detection det=rjd.observe(742,7000,7.0,66);
+        check(det!=null&&Math.abs(det.fromKm-210)<=2&&det.toKm==742&&det.deltaKm>=530&&det.estLiters>=30);
+        check(rjd.observe(900,8000,7.0,66)==null); // cooldown active
+        check(rjd.observe(250,9000,7.0,66)==null);
+        check(rjd.observe(248,10000,7.0,66)==null&&rjd.baseline()==248);
         System.out.println("ExtrasTest PASS "+passed);
     }
 }
